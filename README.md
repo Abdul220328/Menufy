@@ -1,1 +1,1 @@
-#Dineflow - QR-based restaurant ordering 
+#Menufy- QR-based restaurant ordering 
