@@ -13,11 +13,5 @@ public class HelloController {
         return "Hello from Menufy!";
     }
 
-    @GetMapping("/dishes")
-    public List<DishDto> dishes() {
-    return List.of(
-        new DishDto("Paneer Tikka", 220.0),
-        new DishDto("Chicken Biryani", 300.0)
-    );
-}
+    
 }
