@@ -1,30 +1,44 @@
-function DishCard({ name, description, price }) {
+import { useState, useEffect } from "react";
+
+function DishCard({ name, description, price, isVeg, isAvailable }) {
   return (
     <div>
-      <h3>{name}</h3>
+      <h3>
+        {name} ({isVeg ? "Veg" : "Non-veg"})
+      </h3>
       <p>{description}</p>
       <p>₹{price}</p>
+      {!isAvailable && <p>Currently unavailable</p>}
     </div>
   );
 }
 
-const dishes = [
-  { id: 1, name: "Paneer Tikka", description: "Grilled cottage cheese marinated in spices", price: 220 },
-  { id: 2, name: "Chicken Biryani", description: "Dum biryani with tender chicken", price: 300 },
-  { id: 3, name: "Gulab Jamun", description: "Two pieces, served warm", price: 90 },
-];
-
 function App() {
+  const [menu, setMenu] = useState([]);
+
+  useEffect(() => {
+    fetch("http://localhost:8080/menu?restaurantId=1")
+      .then((response) => response.json())
+      .then((data) => setMenu(data));
+  }, []);
+
   return (
     <div>
       <h1>Menufy</h1>
-      {dishes.map((dish) => (
-        <DishCard
-          key={dish.id}
-          name={dish.name}
-          description={dish.description}
-          price={dish.price}
-        />
+      {menu.map((category) => (
+        <div key={category.id}>
+          <h2>{category.name}</h2>
+          {category.dishes.map((dish) => (
+            <DishCard
+              key={dish.id}
+              name={dish.name}
+              description={dish.description}
+              price={dish.price}
+              isVeg ={dish.isVeg}
+              isAvailable ={dish.isAvailable}
+            />
+          ))}
+        </div>
       ))}
     </div>
   );

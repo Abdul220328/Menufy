@@ -28,4 +28,3 @@ public Dish getDish(@PathVariable Integer id) {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Dish not found"));
 }
 }
-}
