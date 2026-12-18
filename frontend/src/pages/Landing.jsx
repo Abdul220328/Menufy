@@ -1,16 +1,25 @@
 import { Link, useSearchParams } from "react-router-dom";
 import usePageExit from "../usePageExit";
+import useRestaurant from "../useRestaurant";
 
 function Landing() {
-  const restaurant = {
-    name: "The Glass Box",
-    location: "Kankarbagh Main Road, Patna",
-  };
-
   const [searchParams] = useSearchParams();
   const table = searchParams.get("table");
   const { leaving, go } = usePageExit();
+  const { restaurant, error } = useRestaurant(1);
   const menuPath = table ? `/menu?table=${table}` : "/menu";
+
+  if (error) {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-md items-center justify-center px-6 text-center text-muted">
+        We couldn't load this restaurant. Please ask a member of staff.
+      </main>
+    );
+  }
+
+  if (!restaurant) {
+    return <main className="min-h-dvh" />;
+  }
 
   return (
     <main
@@ -30,16 +39,18 @@ function Landing() {
           {restaurant.name}
         </h1>
         <p className="mt-5 text-sm text-muted motion-safe:animate-fade-up [animation-delay:240ms]">
-          {restaurant.location}
+          {restaurant.address}
         </p>
       </section>
 
-      <div className="relative mt-8 min-h-48 flex-1 overflow-hidden rounded-[2rem] motion-safe:animate-fade-up [animation-delay:360ms]">
-        <img
-          src="/restaurant.jpg"
-          alt="Inside the restaurant"
-          className="absolute inset-0 h-full w-full object-cover"
-        />
+      <div className="relative mt-8 min-h-48 flex-1 overflow-hidden rounded-[2rem] bg-line motion-safe:animate-fade-up [animation-delay:360ms]">
+        {restaurant.coverImageUrl && (
+          <img
+            src={restaurant.coverImageUrl}
+            alt={restaurant.name}
+            className="absolute inset-0 h-full w-full object-cover"
+          />
+        )}
       </div>
 
       <div className="mt-8 motion-safe:animate-fade-up [animation-delay:480ms]">

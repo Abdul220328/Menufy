@@ -46,3 +46,14 @@ VALUES
 (1, 2, 'Veg Biryani', 'Fragrant basmati rice with vegetables', 240.00, TRUE, 25),
 (1, 2, 'Chicken Biryani', 'Dum biryani with tender chicken', 300.00, FALSE, 30),
 (1, 3, 'Gulab Jamun', 'Two pieces, served warm', 90.00, TRUE, 5);
+
+ALTER TABLE restaurant ADD COLUMN address VARCHAR(200);
+ALTER TABLE restaurant ADD COLUMN cover_image_url VARCHAR(500);
+
+UPDATE restaurant
+SET name = 'The Glass Box',
+    address = 'Kankarbagh Main Road, Patna',
+    cover_image_url = '/restaurant.jpg'
+WHERE id = 1;
+
+SELECT * FROM restaurant;
