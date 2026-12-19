@@ -57,3 +57,45 @@ SET name = 'The Glass Box',
 WHERE id = 1;
 
 SELECT * FROM restaurant;
+
+ALTER TABLE dining_table
+    ADD CONSTRAINT uq_table_number UNIQUE (restaurant_id, table_number);
+
+INSERT INTO dining_table (restaurant_id, table_number)
+SELECT 1, n FROM generate_series(3, 10) AS n;
+
+SELECT * FROM dining_table ORDER BY table_number;
+
+CREATE TABLE orders (
+    id SERIAL PRIMARY KEY,
+    restaurant_id INT NOT NULL REFERENCES restaurant(id),
+    dining_table_id INT NOT NULL REFERENCES dining_table(id),
+    status VARCHAR(20) NOT NULL DEFAULT 'PLACED'
+        CHECK (status IN ('PLACED','CONFIRMED','PREPARING','READY','SERVED','REJECTED')),
+    created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE TABLE order_item (
+    id SERIAL PRIMARY KEY,
+    order_id INT NOT NULL REFERENCES orders(id),
+    dish_id INT NOT NULL REFERENCES dish(id),
+    dish_name VARCHAR(100) NOT NULL,
+    unit_price NUMERIC(8,2) NOT NULL,
+    quantity INT NOT NULL CHECK (quantity > 0)
+);
+
+INSERT INTO orders (restaurant_id, dining_table_id) VALUES (1, 1);
+
+INSERT INTO order_item (order_id, dish_id, dish_name, unit_price, quantity)
+VALUES (1, 1, 'Paneer Tikka', 220.00, 2);
+
+SELECT o.id, o.status, i.dish_name, i.quantity, i.unit_price
+FROM orders o
+JOIN order_item i ON i.order_id = o.id;
+
+UPDATE orders SET status = 'PREPAIRING' WHERE id = 1;
+INSERT INTO order_item (order_id, dish_id, dish_name, unit_price, quantity)
+VALUES (1, 1, 'Paneer Tikka', 220.00, 0);
+
+DELETE FROM order_item;
+DELETE FROM orders;
