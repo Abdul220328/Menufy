@@ -32,13 +32,16 @@ export function CartProvider({ children }) {
     const found = items.find((item) => item.id === id);
     return found ? found.qty : 0;
   }
+    function clearCart() {
+    setItems([]);
+  }
 
   const totalItems = items.reduce((sum, item) => sum + item.qty, 0);
   const totalPrice = items.reduce((sum, item) => sum + item.price * item.qty, 0);
 
   return (
     <CartContext.Provider
-      value={{ items, addItem, removeItem, quantityOf, totalItems, totalPrice }}
+       value={{ items, addItem, removeItem, quantityOf, clearCart, totalItems, totalPrice }}
     >
       {children}
     </CartContext.Provider>

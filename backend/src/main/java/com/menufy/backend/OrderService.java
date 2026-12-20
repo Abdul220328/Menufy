@@ -5,6 +5,7 @@ import java.util.List;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class OrderService {
@@ -20,7 +21,7 @@ public class OrderService {
         this.dishRepository = dishRepository;
         this.orderRepository = orderRepository;
     }
-
+    @Transactional
     public OrderDto placeOrder(PlaceOrderRequest request) {
         DiningTable table = tableRepository
                 .findByRestaurantIdAndTableNumber(request.restaurantId(), request.tableNumber())
@@ -47,6 +48,18 @@ public class OrderService {
         CustomerOrder saved = orderRepository.save(order);
         return toDto(saved, table.getTableNumber());
     }
+    @Transactional(readOnly = true)
+public OrderDto getOrder(Integer id) {
+    CustomerOrder order = orderRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Order not found"));
+
+    DiningTable table = tableRepository.findById(order.getDiningTableId())
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Table not found"));
+
+    return toDto(order, table.getTableNumber());
+}
 
     private OrderDto toDto(CustomerOrder order, Integer tableNumber) {
         List<OrderItemDto> items = order.getItems().stream()

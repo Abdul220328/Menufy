@@ -1,13 +1,54 @@
-import { Link, useSearchParams } from "react-router-dom";
+import { useState } from "react";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import usePageExit from "../usePageExit";
 import { useCart } from "../CartContext";
 
 function CartPage() {
   const [searchParams] = useSearchParams();
   const table = searchParams.get("table");
+  const navigate = useNavigate();
   const { leaving, go } = usePageExit();
-  const { items, addItem, removeItem, totalPrice } = useCart();
+  const { items, addItem, removeItem, clearCart, totalPrice } = useCart();
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState("");
   const menuPath = table ? `/menu?table=${table}` : "/menu";
+
+  async function placeOrder() {
+    if (submitting || !table) return;
+    setSubmitting(true);
+    setError("");
+
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          restaurantId: 1,
+          tableNumber: Number(table),
+          items: items.map((item) => ({ dishId: item.id, quantity: item.qty })),
+        }),
+      });
+
+      if (!response.ok) {
+        let message =
+          "Something went wrong. Please try again or ask a member of staff.";
+        if (response.status === 404 || response.status === 409) {
+          const data = await response.json().catch(() => null);
+          if (data?.message) message = data.message;
+        }
+        setError(message);
+        setSubmitting(false);
+        return;
+      }
+
+      const order = await response.json();
+      clearCart();
+      navigate(`/order/${order.id}?table=${table}`);
+    } catch {
+      setError("Can't reach the server. Check your connection and try again.");
+      setSubmitting(false);
+    }
+  }
 
   return (
     <main
@@ -85,8 +126,24 @@ function CartPage() {
             Pay at the counter after your meal.
           </p>
 
-          <button className="mt-8 w-full rounded-full bg-chilli py-4 text-lg font-medium text-cream transition active:scale-[0.97]">
-            Place order
+          {!table && (
+            <p className="mt-6 text-center text-sm text-muted">
+              Scan the QR code on your table to place an order.
+            </p>
+          )}
+
+          {error && (
+            <p role="alert" className="mt-6 text-center text-sm text-nonveg">
+              {error}
+            </p>
+          )}
+
+          <button
+            onClick={placeOrder}
+            disabled={submitting || !table}
+            className="mt-6 w-full rounded-full bg-chilli py-4 text-lg font-medium text-cream transition active:scale-[0.97] disabled:opacity-50 disabled:active:scale-100"
+          >
+            {submitting ? "Placing order…" : "Place order"}
           </button>
         </>
       )}
