@@ -2,6 +2,7 @@ package com.menufy.backend;
 
 import java.math.BigDecimal;
 import java.util.List;
+import java.util.Map;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.web.server.ResponseStatusException;
@@ -13,6 +14,12 @@ public class OrderService {
     private final DiningTableRepository tableRepository;
     private final DishRepository dishRepository;
     private final CustomerOrderRepository orderRepository;
+
+    private static final Map<String, List<String>> NEXT_STATUSES = Map.of(
+        "PLACED", List.of("CONFIRMED", "REJECTED"),
+        "CONFIRMED", List.of("PREPARING"),
+        "PREPARING", List.of("READY"),
+        "READY", List.of("SERVED"));
 
     public OrderService(DiningTableRepository tableRepository,
                         DishRepository dishRepository,
@@ -60,6 +67,41 @@ public OrderDto getOrder(Integer id) {
 
     return toDto(order, table.getTableNumber());
 }
+        @Transactional(readOnly = true)
+public List<OrderDto> listActiveOrders(Integer restaurantId) {
+    List<String> active = List.of("PLACED", "CONFIRMED", "PREPARING", "READY");
+
+    return orderRepository
+            .findByRestaurantIdAndStatusInOrderByCreatedAtAsc(restaurantId, active)
+            .stream()
+            .map(order -> {
+                Integer tableNumber = tableRepository.findById(order.getDiningTableId())
+                        .map(DiningTable::getTableNumber)
+                        .orElse(null);
+                return toDto(order, tableNumber);
+            })
+            .toList();
+}
+
+@Transactional
+public OrderDto updateStatus(Integer id, String newStatus) {
+    CustomerOrder order = orderRepository.findById(id)
+            .orElseThrow(() -> new ResponseStatusException(
+                    HttpStatus.NOT_FOUND, "Order not found"));
+
+    List<String> allowed = NEXT_STATUSES.getOrDefault(order.getStatus(), List.of());
+    if (!allowed.contains(newStatus)) {
+        throw new ResponseStatusException(HttpStatus.CONFLICT,
+                "Can't move an order from " + order.getStatus() + " to " + newStatus);
+    }
+
+ order.setStatus(newStatus);
+
+    Integer tableNumber = tableRepository.findById(order.getDiningTableId())
+            .map(DiningTable::getTableNumber)
+            .orElse(null);
+    return toDto(order, tableNumber);
+}   
 
     private OrderDto toDto(CustomerOrder order, Integer tableNumber) {
         List<OrderItemDto> items = order.getItems().stream()
