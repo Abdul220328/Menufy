@@ -118,10 +118,25 @@ function MenuPage() {
   const backPath = table ? `/?table=${table}` : "/";
   const cartPath = table ? `/cart?table=${table}` : "/cart";
 
-  useEffect(() => {
-    fetch("/api/menu?restaurantId=1")
-      .then((response) => response.json())
-      .then((data) => setMenu(data));
+    useEffect(() => {
+    let active = true;
+
+    function load() {
+      fetch("/api/menu?restaurantId=1")
+        .then((response) => response.json())
+        .then((data) => {
+          if (active) setMenu(data);
+        })
+        .catch(() => {});
+    }
+
+    load();
+    const timer = setInterval(load, 15000);
+
+    return () => {
+      active = false;
+      clearInterval(timer);
+    };
   }, []);
 
   const q = query.trim().toLowerCase();

@@ -13,9 +13,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class KitchenController {
 
     private final OrderService orderService;
+    private final DishService dishService;
 
-    public KitchenController(OrderService orderService) {
+    public KitchenController(OrderService orderService, DishService dishService) {
         this.orderService = orderService;
+        this.dishService = dishService;
     }
 
     @GetMapping("/kitchen/orders")
@@ -27,5 +29,11 @@ public class KitchenController {
     public OrderDto updateStatus(@PathVariable Integer id,
                                  @Valid @RequestBody UpdateStatusRequest request) {
         return orderService.updateStatus(id, request.status());
+    }
+
+    @PatchMapping("/kitchen/dishes/{id}/availability")
+    public DishDto setAvailability(@PathVariable Integer id,
+                                   @Valid @RequestBody AvailabilityRequest request) {
+        return dishService.setAvailability(id, request.available());
     }
 }

@@ -37,7 +37,13 @@ function OrderTicket({ order, now, busy, onAction }) {
           <p className="font-display text-4xl leading-none">
             Table {order.tableNumber}
           </p>
-          <p className="mt-2 text-sm text-muted">
+          <p
+            className={`mt-2 text-sm ${
+              minutes >= 10 && order.status !== "READY"
+                ? "font-medium text-chilli"
+                : "text-muted"
+            }`}
+          >
             Order #{order.id} · {minutes === 0 ? "just now" : `${minutes} min ago`}
           </p>
         </div>
@@ -52,10 +58,7 @@ function OrderTicket({ order, now, busy, onAction }) {
 
       <ul className="mt-5 flex-1 border-t border-line">
         {order.items.map((item, index) => (
-          <li
-            key={index}
-            className="border-b border-line py-3 text-lg"
-          >
+          <li key={index} className="border-b border-line py-3 text-lg">
             <span className="font-medium">{item.quantity} ×</span> {item.dishName}
           </li>
         ))}
@@ -81,8 +84,154 @@ function OrderTicket({ order, now, busy, onAction }) {
   );
 }
 
+function AvailabilitySwitch({ dish, busy, onToggle }) {
+  return (
+    <button
+      role="switch"
+      aria-checked={dish.isAvailable}
+      aria-label={`${dish.name} availability`}
+      disabled={busy}
+      onClick={() => onToggle(dish)}
+      className={`relative h-7 w-12 shrink-0 rounded-full transition-colors disabled:opacity-50 ${
+        dish.isAvailable ? "bg-veg" : "bg-line"
+      }`}
+    >
+      <span
+        className={`absolute left-0.5 top-0.5 h-6 w-6 rounded-full bg-cream shadow transition-transform ${
+          dish.isAvailable ? "translate-x-5" : "translate-x-0"
+        }`}
+      />
+    </button>
+  );
+}
+
+function MenuManager() {
+  const [menu, setMenu] = useState([]);
+  const [query, setQuery] = useState("");
+  const [busyId, setBusyId] = useState(null);
+  const [message, setMessage] = useState("");
+
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch("/api/menu?restaurantId=1");
+      if (!response.ok) throw new Error("Bad response");
+      setMenu(await response.json());
+    } catch {
+      setMessage("Can't load the menu.");
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  async function toggle(dish) {
+    setBusyId(dish.id);
+    setMessage("");
+    try {
+      const response = await fetch(
+        `/api/kitchen/dishes/${dish.id}/availability`,
+        {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ available: !dish.isAvailable }),
+        }
+      );
+      if (!response.ok) setMessage("Couldn't update that dish.");
+    } catch {
+      setMessage("Can't reach the server.");
+    }
+    setBusyId(null);
+    load();
+  }
+
+  const q = query.trim().toLowerCase();
+
+  const visibleMenu = menu
+    .map((category) => {
+      const categoryMatches = category.name.toLowerCase().includes(q);
+      return {
+        ...category,
+        dishes: category.dishes.filter(
+          (dish) =>
+            q === "" || categoryMatches || dish.name.toLowerCase().includes(q)
+        ),
+      };
+    })
+    .filter((category) => category.dishes.length > 0);
+
+  return (
+    <div className="mt-6">
+      <div className="relative max-w-md">
+        <input
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          placeholder="Search dishes"
+          aria-label="Search dishes"
+          className="w-full rounded-full border border-line bg-white/60 px-5 py-3 pr-12 text-base outline-none transition-colors placeholder:text-muted focus:border-ink"
+        />
+        {query && (
+          <button
+            onClick={() => setQuery("")}
+            aria-label="Clear search"
+            className="absolute right-2 top-1/2 h-9 w-9 -translate-y-1/2 rounded-full text-xl leading-none text-muted transition-colors active:bg-line"
+          >
+            ×
+          </button>
+        )}
+      </div>
+
+      {message && (
+        <p role="alert" className="mt-4 text-sm text-nonveg">
+          {message}
+        </p>
+      )}
+
+      {q && visibleMenu.length === 0 && (
+        <p className="mt-12 text-muted">Nothing matches “{query}”.</p>
+      )}
+
+      <div className="mt-8">
+        {visibleMenu.map((category) => (
+          <section key={category.id} className="mb-10">
+            <h2 className="font-display text-3xl">{category.name}</h2>
+            <ul className="mt-3 border-t border-line">
+              {category.dishes.map((dish) => (
+                <li
+                  key={dish.id}
+                  className="flex items-center justify-between gap-4 border-b border-line py-4"
+                >
+                  <div>
+                    <p className="text-lg font-medium">{dish.name}</p>
+                    <p
+                      className={`mt-0.5 text-sm ${
+                        dish.isAvailable ? "text-muted" : "font-medium text-chilli"
+                      }`}
+                    >
+                      {dish.isAvailable ? "Available" : "Sold out"}
+                    </p>
+                  </div>
+                  <AvailabilitySwitch
+                    dish={dish}
+                    busy={busyId === dish.id}
+                    onToggle={toggle}
+                  />
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function KitchenPage() {
   const { restaurant } = useRestaurant(1);
+  const [tab, setTab] = useState("orders");
   const [orders, setOrders] = useState([]);
   const [online, setOnline] = useState(true);
   const [busyId, setBusyId] = useState(null);
@@ -130,6 +279,11 @@ function KitchenPage() {
     load();
   }
 
+  const tabClass = (name) =>
+    `rounded-full px-5 py-2 text-sm font-medium transition-colors ${
+      tab === name ? "bg-ink text-cream" : "border border-line text-ink"
+    }`;
+
   return (
     <main className="mx-auto min-h-dvh max-w-6xl px-6 pb-16">
       <header className="sticky top-0 z-20 -mx-6 flex items-end justify-between bg-cream/90 px-6 py-5 backdrop-blur-md">
@@ -147,28 +301,43 @@ function KitchenPage() {
         </div>
       </header>
 
-      {message && (
-        <p role="alert" className="mt-4 text-sm text-nonveg">
-          {message}
-        </p>
-      )}
+      <div className="mt-2 flex gap-2">
+        <button onClick={() => setTab("orders")} className={tabClass("orders")}>
+          Orders ({orders.length})
+        </button>
+        <button onClick={() => setTab("menu")} className={tabClass("menu")}>
+          Menu
+        </button>
+      </div>
 
-      {orders.length === 0 ? (
-        <p className="mt-24 text-center text-muted">
-          No active orders. New ones appear here automatically.
-        </p>
+      {tab === "orders" ? (
+        <>
+          {message && (
+            <p role="alert" className="mt-4 text-sm text-nonveg">
+              {message}
+            </p>
+          )}
+
+          {orders.length === 0 ? (
+            <p className="mt-24 text-center text-muted">
+              No active orders. New ones appear here automatically.
+            </p>
+          ) : (
+            <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+              {orders.map((order) => (
+                <OrderTicket
+                  key={order.id}
+                  order={order}
+                  now={now}
+                  busy={busyId === order.id}
+                  onAction={changeStatus}
+                />
+              ))}
+            </ul>
+          )}
+        </>
       ) : (
-        <ul className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          {orders.map((order) => (
-            <OrderTicket
-              key={order.id}
-              order={order}
-              now={now}
-              busy={busyId === order.id}
-              onAction={changeStatus}
-            />
-          ))}
-        </ul>
+        <MenuManager />
       )}
     </main>
   );

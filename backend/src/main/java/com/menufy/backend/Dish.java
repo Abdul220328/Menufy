@@ -36,4 +36,5 @@ public class Dish {
     public Boolean getIsVeg() { return isVeg; }
     public Boolean getIsAvailable() { return isAvailable; }
     public Integer getPrepTime() { return prepTime; }
+    public void setIsAvailable(Boolean isAvailable) { this.isAvailable = isAvailable; }
 }
