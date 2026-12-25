@@ -99,3 +99,20 @@ VALUES (1, 1, 'Paneer Tikka', 220.00, 0);
 
 DELETE FROM order_item;
 DELETE FROM orders;
+
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+CREATE TABLE staff_user (
+    id SERIAL PRIMARY KEY,
+    restaurant_id INT NOT NULL REFERENCES restaurant(id),
+    username VARCHAR(50) NOT NULL UNIQUE,
+    password_hash VARCHAR(100) NOT NULL,
+    role VARCHAR(20) NOT NULL CHECK (role IN ('KITCHEN', 'ADMIN')),
+    active BOOLEAN NOT NULL DEFAULT TRUE
+);
+
+
+
+SELECT id, username, role, left(password_hash, 7) AS hash_start,
+       length(password_hash) AS hash_length
+FROM staff_user;
