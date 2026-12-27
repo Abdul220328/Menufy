@@ -4,6 +4,8 @@ import MenuPage from "./pages/MenuPage";
 import CartPage from "./pages/CartPage";
 import OrderPage from "./pages/OrderPage";
 import KitchenPage from "./pages/KitchenPage";
+import LoginPage from "./pages/LoginPage";
+import RequireStaff from "./RequireStaff";
 
 function App() {
   return (
@@ -12,7 +14,15 @@ function App() {
       <Route path="/menu" element={<MenuPage />} />
       <Route path="/cart" element={<CartPage />} />
       <Route path="/order/:id" element={<OrderPage />} />
-      <Route path="/kitchen" element={<KitchenPage />} />
+      <Route path="/staff/login" element={<LoginPage />} />
+      <Route
+        path="/kitchen"
+        element={
+          <RequireStaff>
+            <KitchenPage />
+          </RequireStaff>
+        }
+      />
     </Routes>
   );
 }

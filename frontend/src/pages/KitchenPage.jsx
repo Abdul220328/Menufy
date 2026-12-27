@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
+import { useNavigate } from "react-router-dom";
 import useRestaurant from "../useRestaurant";
+import { authFetch, clearSession } from "../auth";
 
 const ACTIONS = {
   PLACED: [
@@ -129,7 +131,7 @@ function MenuManager() {
     setBusyId(dish.id);
     setMessage("");
     try {
-      const response = await fetch(
+      const response = await authFetch(
         `/api/kitchen/dishes/${dish.id}/availability`,
         {
           method: "PATCH",
@@ -230,6 +232,7 @@ function MenuManager() {
 }
 
 function KitchenPage() {
+  const navigate = useNavigate();
   const { restaurant } = useRestaurant(1);
   const [tab, setTab] = useState("orders");
   const [orders, setOrders] = useState([]);
@@ -240,7 +243,7 @@ function KitchenPage() {
 
   const load = useCallback(async () => {
     try {
-      const response = await fetch("/api/kitchen/orders?restaurantId=1");
+      const response = await authFetch("/api/kitchen/orders?restaurantId=1");
       if (!response.ok) throw new Error("Bad response");
       setOrders(await response.json());
       setOnline(true);
@@ -263,7 +266,7 @@ function KitchenPage() {
     setBusyId(id);
     setMessage("");
     try {
-      const response = await fetch(`/api/kitchen/orders/${id}/status`, {
+      const response = await authFetch(`/api/kitchen/orders/${id}/status`, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ status: next }),
@@ -277,6 +280,11 @@ function KitchenPage() {
     }
     setBusyId(null);
     load();
+  }
+
+  function signOut() {
+    clearSession();
+    navigate("/staff/login", { replace: true });
   }
 
   const tabClass = (name) =>
@@ -298,6 +306,12 @@ function KitchenPage() {
             {orders.length} active {orders.length === 1 ? "order" : "orders"}
           </p>
           {!online && <p className="text-nonveg">Reconnecting…</p>}
+          <button
+            onClick={signOut}
+            className="mt-1 underline-offset-4 hover:underline"
+          >
+            Sign out
+          </button>
         </div>
       </header>
 
