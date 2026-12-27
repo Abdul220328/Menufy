@@ -19,6 +19,9 @@ export function clearSession() {
 export function getToken() {
   return read()?.token ?? null;
 }
+export function getRole() {
+  return read()?.role ?? null;
+}
 
 function expiresAt(token) {
   try {

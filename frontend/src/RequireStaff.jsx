@@ -1,6 +1,12 @@
 import { Navigate } from "react-router-dom";
-import { isLoggedIn } from "./auth";
+import { isLoggedIn, getRole } from "./auth";
 
-export default function RequireStaff({ children }) {
-  return isLoggedIn() ? children : <Navigate to="/staff/login" replace />;
+export default function RequireStaff({ children, role }) {
+  if (!isLoggedIn()) {
+    return <Navigate to="/staff/login" replace />;
+  }
+  if (role && getRole() !== role) {
+    return <Navigate to="/kitchen" replace />;
+  }
+  return children;
 }

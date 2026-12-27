@@ -29,6 +29,7 @@ public class SecurityConfig {
                                 "/menu", "/restaurants/*", "/orders/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/orders").permitAll()
                         .requestMatchers("/kitchen/**").hasAnyRole("KITCHEN", "ADMIN")
+                        .requestMatchers("/admin/**").hasRole("ADMIN")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth ->
                         oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(roleConverter())));

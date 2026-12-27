@@ -6,6 +6,7 @@ import OrderPage from "./pages/OrderPage";
 import KitchenPage from "./pages/KitchenPage";
 import LoginPage from "./pages/LoginPage";
 import RequireStaff from "./RequireStaff";
+import QrPage from "./pages/QrPage";
 
 function App() {
   return (
@@ -20,6 +21,14 @@ function App() {
         element={
           <RequireStaff>
             <KitchenPage />
+          </RequireStaff>
+        }
+      />
+       <Route
+        path="/staff/qr"
+        element={
+          <RequireStaff role="ADMIN">
+            <QrPage />
           </RequireStaff>
         }
       />
