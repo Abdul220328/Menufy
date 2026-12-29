@@ -16,6 +16,15 @@ export default defineConfig({
           });
         },
       },
+      '/ws': {
+        target: 'http://localhost:8080',
+        ws: true,
+        configure: (proxy) => {
+          proxy.on('proxyReqWs', (proxyReq) => {
+            proxyReq.removeHeader('origin');
+          });
+        },
+      },
     },
   },
 })

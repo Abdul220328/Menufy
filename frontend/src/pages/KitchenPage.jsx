@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from "react";
 import { useNavigate } from "react-router-dom";
 import useRestaurant from "../useRestaurant";
 import { authFetch, clearSession } from "../auth";
+import useLiveUpdates from "../useLiveUpdates";
 
 const ACTIONS = {
   PLACED: [
@@ -254,13 +255,14 @@ function KitchenPage() {
 
   useEffect(() => {
     load();
-    const poll = setInterval(load, 4000);
+    const poll = setInterval(load, 30000);
     const tick = setInterval(() => setNow(Date.now()), 30000);
     return () => {
       clearInterval(poll);
       clearInterval(tick);
     };
   }, [load]);
+  useLiveUpdates("/topic/restaurants/1/orders", load);
 
   async function changeStatus(id, next) {
     setBusyId(id);

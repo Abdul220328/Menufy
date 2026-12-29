@@ -1,5 +1,6 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
+import useLiveUpdates from "../useLiveUpdates";
 
 const STEPS = [
   { status: "PLACED", label: "Received" },
@@ -72,41 +73,32 @@ function OrderPage() {
   const [notFound, setNotFound] = useState(false);
   const [offline, setOffline] = useState(false);
 
-  useEffect(() => {
-    let active = true;
-    let timer;
-
-    async function load() {
-      try {
-        const response = await fetch(`/api/orders/${id}`);
-        if (response.status === 404) {
-          if (active) setNotFound(true);
-          return;
-        }
-        if (!response.ok) throw new Error("Server error");
-
-        const data = await response.json();
-        if (!active) return;
-        setOrder(data);
-        setOffline(false);
-
-        if (data.status !== "SERVED" && data.status !== "REJECTED") {
-          timer = setTimeout(load, 4000);
-        }
-      } catch {
-        if (!active) return;
-        setOffline(true);
-        timer = setTimeout(load, 4000);
+  const load = useCallback(async () => {
+    try {
+      const response = await fetch(`/api/orders/${id}`);
+      if (response.status === 404) {
+        setNotFound(true);
+        return;
       }
+      if (!response.ok) throw new Error("Server error");
+      setOrder(await response.json());
+      setOffline(false);
+    } catch {
+      setOffline(true);
     }
-
-    load();
-
-    return () => {
-      active = false;
-      clearTimeout(timer);
-    };
   }, [id]);
+
+  const finished =
+    !!order && (order.status === "SERVED" || order.status === "REJECTED");
+
+  useEffect(() => {
+    load();
+    if (finished) return;
+    const timer = setInterval(load, 30000);
+    return () => clearInterval(timer);
+  }, [load, finished]);
+
+  useLiveUpdates(finished ? null : `/topic/orders/${id}`, load);
 
   const menuPath = table ? `/menu?table=${table}` : "/menu";
 
