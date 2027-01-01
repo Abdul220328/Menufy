@@ -2,8 +2,10 @@ import { useState } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import usePageExit from "../usePageExit";
 import { useCart } from "../CartContext";
+import { useCurrentRestaurant } from "../RestaurantContext";
 
 function CartPage() {
+  const restaurant = useCurrentRestaurant();
   const [searchParams] = useSearchParams();
   const table = searchParams.get("table");
   const navigate = useNavigate();
@@ -11,7 +13,9 @@ function CartPage() {
   const { items, addItem, removeItem, clearCart, totalPrice } = useCart();
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState("");
-  const menuPath = table ? `/menu?table=${table}` : "/menu";
+
+  const base = `/r/${restaurant.slug}`;
+  const menuPath = `${base}/menu${table ? `?table=${table}` : ""}`;
 
   async function placeOrder() {
     if (submitting || !table) return;
@@ -23,19 +27,25 @@ function CartPage() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          restaurantId: 1,
+          restaurantId: restaurant.id,
           tableNumber: Number(table),
           items: items.map((item) => ({ dishId: item.id, quantity: item.qty })),
         }),
       });
 
       if (!response.ok) {
+        const data = await response.json().catch(() => null);
         let message =
           "Something went wrong. Please try again or ask a member of staff.";
-        if (response.status === 404 || response.status === 409) {
-          const data = await response.json().catch(() => null);
-          if (data?.message) message = data.message;
+
+        if (response.status === 409) {
+          message =
+            data?.message ||
+            "A dish in your order just became unavailable. Please go back to the menu and review your order.";
+        } else if (response.status === 404 && data?.message) {
+          message = data.message;
         }
+
         setError(message);
         setSubmitting(false);
         return;
@@ -43,7 +53,7 @@ function CartPage() {
 
       const order = await response.json();
       clearCart();
-      navigate(`/order/${order.id}?table=${table}`);
+      navigate(`${base}/order/${order.id}?table=${table}`);
     } catch {
       setError("Can't reach the server. Check your connection and try again.");
       setSubmitting(false);

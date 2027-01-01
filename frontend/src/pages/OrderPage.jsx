@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Link, useParams, useSearchParams } from "react-router-dom";
 import useLiveUpdates from "../useLiveUpdates";
+import { useCurrentRestaurant } from "../RestaurantContext";
 
 const STEPS = [
   { status: "PLACED", label: "Received" },
@@ -66,6 +67,7 @@ function Progress({ status }) {
 }
 
 function OrderPage() {
+  const restaurant = useCurrentRestaurant();
   const { id } = useParams();
   const [searchParams] = useSearchParams();
   const table = searchParams.get("table");
@@ -100,7 +102,7 @@ function OrderPage() {
 
   useLiveUpdates(finished ? null : `/topic/orders/${id}`, load);
 
-  const menuPath = table ? `/menu?table=${table}` : "/menu";
+  const menuPath = `/r/${restaurant.slug}/menu${table ? `?table=${table}` : ""}`;
 
   if (notFound) {
     return (

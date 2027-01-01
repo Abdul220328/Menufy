@@ -14,6 +14,7 @@ public class Restaurant {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Integer id;
 
+    private String slug;
     private String name;
     private String address;
     private String coverImageUrl;
@@ -21,6 +22,7 @@ public class Restaurant {
     public Restaurant() {}
 
     public Integer getId() { return id; }
+    public String getSlug() { return slug; }
     public String getName() { return name; }
     public String getAddress() { return address; }
     public String getCoverImageUrl() { return coverImageUrl; }

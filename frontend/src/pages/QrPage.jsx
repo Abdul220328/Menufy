@@ -57,7 +57,7 @@ function QrPage() {
       )}
 
       <ul className="mt-8 grid grid-cols-2 gap-4 sm:grid-cols-3 print:grid-cols-3">
-        {tables.map((table) => (
+        {restaurant && tables.map((table) => (
           <li
             key={table.id}
             className="break-inside-avoid rounded-2xl border border-line bg-white p-5 text-center"
@@ -67,7 +67,7 @@ function QrPage() {
             </p>
             <div className="mt-4 flex justify-center">
               <QRCodeSVG
-                value={`${base}/?table=${table.tableNumber}`}
+                value={`${base}/r/${restaurant.slug}?table=${table.tableNumber}`}
                 size={144}
                 level="M"
                 marginSize={1}

@@ -116,3 +116,15 @@ CREATE TABLE staff_user (
 SELECT id, username, role, left(password_hash, 7) AS hash_start,
        length(password_hash) AS hash_length
 FROM staff_user;
+
+ALTER TABLE restaurant ADD COLUMN slug VARCHAR(60);
+
+UPDATE restaurant SET slug = 'the-glass-box' WHERE id = 1;
+
+ALTER TABLE restaurant
+    ALTER COLUMN slug SET NOT NULL,
+    ADD CONSTRAINT uq_restaurant_slug UNIQUE (slug),
+    ADD CONSTRAINT ck_restaurant_slug
+        CHECK (slug ~ '^[a-z0-9]+(-[a-z0-9]+)*$');
+
+SELECT id, name, slug FROM restaurant;

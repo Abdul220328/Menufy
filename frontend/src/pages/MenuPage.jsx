@@ -1,8 +1,8 @@
 import { useState, useEffect } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import usePageExit from "../usePageExit";
-import useRestaurant from "../useRestaurant";
 import { useCart } from "../CartContext";
+import { useCurrentRestaurant } from "../RestaurantContext";
 
 function VegMark({ isVeg }) {
   return (
@@ -108,21 +108,24 @@ function DishRow({ dish }) {
 }
 
 function MenuPage() {
+  const restaurant = useCurrentRestaurant();
   const [menu, setMenu] = useState([]);
   const [query, setQuery] = useState("");
   const [searchParams] = useSearchParams();
   const table = searchParams.get("table");
   const { leaving, go } = usePageExit();
   const { totalItems, totalPrice } = useCart();
-  const { restaurant } = useRestaurant(1);
-  const backPath = table ? `/?table=${table}` : "/";
-  const cartPath = table ? `/cart?table=${table}` : "/cart";
 
-    useEffect(() => {
+  const tableSuffix = table ? `?table=${table}` : "";
+  const base = `/r/${restaurant.slug}`;
+  const backPath = `${base}${tableSuffix}`;
+  const cartPath = `${base}/cart${tableSuffix}`;
+
+  useEffect(() => {
     let active = true;
 
     function load() {
-      fetch("/api/menu?restaurantId=1")
+      fetch(`/api/menu?restaurantId=${restaurant.id}`)
         .then((response) => response.json())
         .then((data) => {
           if (active) setMenu(data);
@@ -137,7 +140,7 @@ function MenuPage() {
       active = false;
       clearInterval(timer);
     };
-  }, []);
+  }, [restaurant.id]);
 
   const q = query.trim().toLowerCase();
 
@@ -181,7 +184,7 @@ function MenuPage() {
         <div className="mt-4 text-center">
           <p className="font-display text-2xl italic text-muted">The menu</p>
           <h1 className="mt-1 font-display text-5xl leading-none">
-            {restaurant?.name}
+            {restaurant.name}
           </h1>
           <div className="mx-auto mt-6 h-px w-12 bg-chilli" />
         </div>

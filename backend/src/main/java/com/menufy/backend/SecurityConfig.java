@@ -18,6 +18,8 @@ public class SecurityConfig {
 
     @Bean
     SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
+        
+
         http
                 .csrf(csrf -> csrf.disable())
                 .sessionManagement(session ->
@@ -27,7 +29,8 @@ public class SecurityConfig {
                         .requestMatchers("/ws", "/ws/**").permitAll()
                         .requestMatchers(HttpMethod.POST, "/auth/login").permitAll()
                         .requestMatchers(HttpMethod.GET,
-                                "/menu", "/restaurants/*", "/orders/*").permitAll()
+                                "/menu", "/restaurants/*", "/restaurants/by-slug/*",
+                                "/orders/*").permitAll()
                         .requestMatchers(HttpMethod.POST, "/orders").permitAll()
                         .requestMatchers("/kitchen/**").hasAnyRole("KITCHEN", "ADMIN")
                         .requestMatchers("/admin/**").hasRole("ADMIN")

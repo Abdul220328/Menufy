@@ -1,25 +1,13 @@
 import { Link, useSearchParams } from "react-router-dom";
 import usePageExit from "../usePageExit";
-import useRestaurant from "../useRestaurant";
+import { useCurrentRestaurant } from "../RestaurantContext";
 
 function Landing() {
+  const restaurant = useCurrentRestaurant();
   const [searchParams] = useSearchParams();
   const table = searchParams.get("table");
   const { leaving, go } = usePageExit();
-  const { restaurant, error } = useRestaurant(1);
-  const menuPath = table ? `/menu?table=${table}` : "/menu";
-
-  if (error) {
-    return (
-      <main className="mx-auto flex min-h-dvh max-w-md items-center justify-center px-6 text-center text-muted">
-        We couldn't load this restaurant. Please ask a member of staff.
-      </main>
-    );
-  }
-
-  if (!restaurant) {
-    return <main className="min-h-dvh" />;
-  }
+  const menuPath = `/r/${restaurant.slug}/menu${table ? `?table=${table}` : ""}`;
 
   return (
     <main

@@ -17,14 +17,20 @@ public class RestaurantController {
 
     @GetMapping("/restaurants/{id}")
     public RestaurantDto getRestaurant(@PathVariable Integer id) {
-        Restaurant restaurant = restaurantRepository.findById(id)
+        return toDto(restaurantRepository.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND, "Restaurant not found"));
+                        HttpStatus.NOT_FOUND, "Restaurant not found")));
+    }
 
+    @GetMapping("/restaurants/by-slug/{slug}")
+    public RestaurantDto getBySlug(@PathVariable String slug) {
+        return toDto(restaurantRepository.findBySlug(slug)
+                .orElseThrow(() -> new ResponseStatusException(
+                        HttpStatus.NOT_FOUND, "Restaurant not found")));
+    }
+
+    private RestaurantDto toDto(Restaurant r) {
         return new RestaurantDto(
-                restaurant.getId(),
-                restaurant.getName(),
-                restaurant.getAddress(),
-                restaurant.getCoverImageUrl());
+                r.getId(), r.getSlug(), r.getName(), r.getAddress(), r.getCoverImageUrl());
     }
 }
